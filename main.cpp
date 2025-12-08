@@ -141,11 +141,6 @@ int main(int argc, char* argv[]) {
     uint32_t instr_access_bplru, instr_hit_bplru, data_access_bplru, data_hit_bplru;
     get_results(emul_bplru, hit_rate_bplru, instr_hit_rate_bplru, data_hit_rate_bplru, instr_access_bplru, instr_hit_bplru, data_access_bplru, data_hit_bplru);
 
-    printf("| replacement | hit_rate | instr_hit_rate | data_hit_rate | instr_access |  instr_hit   | data_access  |   data_hit   |\n");
-    printf("| :---------- | :------: | -------------: | ------------: | -----------: | -----------: | -----------: | -----------: |\n");
-    printf("| LRU         | %3.4f%% |       %3.4f%% |      %3.4f%% | %12d | %12d | %12d | %12d |\n", hit_rate_lru, instr_hit_rate_lru, data_hit_rate_lru, instr_access_lru, instr_hit_lru, data_access_lru, data_hit_lru);
-    printf("| bpLRU       | %3.4f%% |       %3.4f%% |      %3.4f%% | %12d | %12d | %12d | %12d |\n", hit_rate_bplru, instr_hit_rate_bplru, data_hit_rate_bplru, instr_access_bplru, instr_hit_bplru, data_access_bplru, data_hit_bplru);
-
     printf("| replacement | hit_rate | instr_hit_rate | data_hit_rate | instr_access |  instr_hit   | data_access  |   data_hit   |\n"
            "| :---------- | :------: | -------------: | ------------: | -----------: | -----------: | -----------: | -----------: |\n"
            "| LRU         | %3.4f%% |       %3.4f%% |      %3.4f%% | %12d | %12d | %12d | %12d |\n"
