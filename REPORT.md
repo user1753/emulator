@@ -117,7 +117,7 @@ struct cache
 
 ## Обновление значений lru/bplru
 ```
-void update_p_lru(uint32_t index, size_t way)
+void update_bp_lru(uint32_t index, size_t way)
 ```
 Принимает на вход : index - индекс кэш-линии, которая только что использовалась, way - в каком пути сохранена кэш-линия, которая обновилась
 
@@ -149,25 +149,56 @@ size_t cache::last_updated_way(uint32_t index)
 выбираем первую кеш-линию со значением bplru 0
 
 ## Очищение кэш-линии
+```
+void cache::clear_cache_line(memory& RAM, uint32_t addr, size_t way)
+```
+Входные данные : RAM - "медленная" память, addr - адрес кэш-линии, из-за которой вытесняем, way - по какому пути будем вытеснять
 
-void cache::clear_cache_line(memory& RAM, uint32_t addr, size_t way) {
+Результат : очищенная кэш-линия и обновленная память
+
+Вычисляем index(индекс нужной нам кеш-линии) с помощью битовых операций. Дальше если найденная кэш-линия валидная и ее значение не совпадает со значением в общей памяти(а именно что dirty = true), то ее нужно записать в "медленную" память, вычисляем st_addr(тот же адрес, но с offset = 0) и записываем по нужному адресу все данные из кэш-линии. Переменные valid и dirty инициализируем false, так как в ней больше никакой информации не хранится.
+
+## Синхронизация кэш-линии с общей памятью
+```
+void cache::sync_cache_line(memory& RAM, uint32_t addr, size_t way)
+```
+Входные данные : RAM - "медленная" память, addr - адрес кэш-линии, из-за которой вытесняем, way - по какому пути будем синхронизировать
+
+Результат : кэш-линия, соответствующая общей памяти
+
+Вычисляем tag и index по данному addr, st_addr - адрес начала кэш-линии(с offset = 0). Дальше проверяем, что не будет выхода за пределы массива и перезаписываем кэш-линию, значение tag уже посчитано, valid = true, а dirty = false. Так как к этой кэш-линии произошло обращение, нужно обновить lru/bplru, для этого есть метод update_bp_lru
+
+void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t value) {
+    uint32_t tag    = addr >> (CACHE_INDEX_LEN + CACHE_OFFSET_LEN);
     uint32_t index  = (addr >> CACHE_OFFSET_LEN) & ((1 << CACHE_INDEX_LEN) - 1);
-    
-    if(sets[index].ways[way].valid) {
-        uint32_t st_addr = (sets[index].ways[way].tag << (CACHE_INDEX_LEN + CACHE_OFFSET_LEN)) | 
-                           (index << CACHE_OFFSET_LEN);
-        if(st_addr + CACHE_LINE_SIZE > MEMORY_SIZE)
-            return;
-        if(sets[index].ways[way].dirty) {
-            for(size_t i = 0; i < CACHE_LINE_SIZE; i++) {
-                RAM.mem[st_addr + i] = sets[index].ways[way].data[i];
-            }
-        }
+    uint32_t offset = addr & ((1 << CACHE_OFFSET_LEN) - 1);
+
+    if (offset + size > CACHE_LINE_SIZE) return;
+
+    for(uint32_t i = 0; i < size; i++) {
+        sets[index].ways[way].data[offset + i] = (value >> (8 * i)) & 0xFF;
     }
 
-    sets[index].ways[way].valid = false;
-    sets[index].ways[way].dirty = false;
+    sets[index].ways[way].tag = tag;
+    sets[index].ways[way].dirty = (sets[index].ways[way].valid == true);
+    sets[index].ways[way].valid = true;
+
+    update_bp_lru(index, way);
 }
+
+int32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size) {
+    if (!sets[index].ways[way].valid) return 0;
+    
+    if (offset + size > CACHE_LINE_SIZE) return 0;
+
+    uint32_t result = 0;
+    for (uint32_t i = 0; i < size; i++) {
+        result |= (uint32_t)sets[index].ways[way].data[offset + i] << (8 * i);
+    }
+    return result;
+}
+
+
 > Раздел, в котором вы описываете свою реализацию:
 >
 > Cache:

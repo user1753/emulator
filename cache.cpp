@@ -1,6 +1,6 @@
 #include "cache.hpp"
 
-void cache::update_p_lru(uint32_t index, size_t way) {
+void cache::update_bp_lru(uint32_t index, size_t way) {
     if(is_lru) {
         sets[index].lru[way] = 0;
         for(size_t i = 0; i < CACHE_WAY; i++) {
@@ -70,7 +70,7 @@ void cache::sync_cache_line(memory& RAM, uint32_t addr, size_t way) {
     sets[index].ways[way].valid = true;
     sets[index].ways[way].dirty = false;
     
-    update_p_lru(index, way);
+    update_bp_lru(index, way);
 }
 
 void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t value) {
@@ -88,7 +88,7 @@ void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t
     sets[index].ways[way].dirty = (sets[index].ways[way].valid == true);
     sets[index].ways[way].valid = true;
 
-    update_p_lru(index, way);
+    update_bp_lru(index, way);
 }
 
 int32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size) {
@@ -124,7 +124,7 @@ int32_t cache::read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr) {
             data_access++;
         }
 
-        update_p_lru(index, way);
+        update_bp_lru(index, way);
     } else {
         way = last_updated_way(index);
 
