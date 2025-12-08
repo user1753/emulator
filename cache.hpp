@@ -16,9 +16,9 @@ struct cache_line {
 struct cache_set {
     std::vector<cache_line> ways;
     std::vector<uint32_t> lru;
-    std::vector<bool> bplru;
+    std::vector<uint8_t> bplru;
 
-    cache_set() : ways(std::vector<cache_line>(CACHE_WAY)), lru(std::vector<uint32_t>(CACHE_WAY, 0)), bplru(std::vector<bool>(CACHE_WAY, 0)) {}
+    cache_set() : ways(std::vector<cache_line>(CACHE_WAY)), lru(std::vector<uint32_t>(CACHE_WAY, 0)), bplru(std::vector<uint8_t>(CACHE_WAY, 0)) {}
 };
 
 struct cache {
