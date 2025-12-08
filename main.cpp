@@ -105,7 +105,7 @@ int main(int argc, char* argv[]) {
         }
         else if (arg == "-o") {
             if (i + 3 >= argc) {
-                cout << "Incorrect input";
+                cout << "Incorrect input\n";
                 return 1;
             }
             out_file = argv[++i];

@@ -41,7 +41,7 @@ void cache::clear_cache_line(memory& RAM, uint32_t addr, size_t way) {
     if(sets[index].ways[way].valid) {
         uint32_t st_addr = (sets[index].ways[way].tag << (CACHE_INDEX_LEN + CACHE_OFFSET_LEN)) | 
                            (index << CACHE_OFFSET_LEN);
-        if(st_addr + CACHE_LINE_SIZE >= MEMORY_SIZE)
+        if(st_addr + CACHE_LINE_SIZE > MEMORY_SIZE)
             return;
         if(sets[index].ways[way].dirty) {
             for(size_t i = 0; i < CACHE_LINE_SIZE; i++) {
@@ -60,7 +60,7 @@ void cache::sync_cache_line(memory& RAM, uint32_t addr, size_t way) {
 
     uint32_t st_addr = addr & ~((1 << CACHE_OFFSET_LEN) - 1);
     
-    if(st_addr + CACHE_LINE_SIZE >= MEMORY_SIZE)
+    if(st_addr + CACHE_LINE_SIZE > MEMORY_SIZE)
         return;
     for(size_t i = 0; i < CACHE_LINE_SIZE; i++) {
         sets[index].ways[way].data[i] = RAM.mem[st_addr + i];

@@ -119,7 +119,7 @@ void process::lui(uint32_t code) {
     uint32_t imm = code & ~((1 << 12) - 1);
     uint32_t rd = (code >> 7) & 0x1F;
 
-    if(rd != 9)
+    if(rd != 0)
         x[rd] = imm;
     pc += 4; 
 }
