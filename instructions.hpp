@@ -15,9 +15,9 @@ struct process {
       memory& RAM;
       cache& Cache;
       uint32_t pc;
-      uint32_t x[32];
+      std::vector<uint32_t> x;
 
-      process(memory& mem, cache& c, uint32_t reg[], uint32_t pc = 0) : RAM(mem), Cache(c), pc(pc) {
+      process(memory& mem, cache& c, uint32_t reg[], uint32_t pc = 0) : RAM(mem), Cache(c), pc(pc), x(std::vector<uint32_t>(32)) {
             for(int i = 0; i < 32; i++) 
                   x[i] = reg[i];
       }

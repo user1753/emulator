@@ -8,13 +8,17 @@ struct cache_line {
     bool valid;
     bool dirty;
     uint32_t tag;
-    std::vector<uint8_t> data = std::vector<uint8_t>(CACHE_LINE_SIZE, 0);
+    std::vector<uint8_t> data;
+
+    cache_line() : valid(false), dirty(false), tag(0), data(std::vector<uint8_t>(CACHE_LINE_SIZE, 0)) {}
 };
 
 struct cache_set {
-    std::vector<cache_line> ways = std::vector<cache_line>(CACHE_WAY);
-    std::vector<uint32_t> lru = std::vector<uint32_t>(CACHE_WAY, 0);
-    std::vector<bool> bplru = std::vector<bool>(4, 0);
+    std::vector<cache_line> ways;
+    std::vector<uint32_t> lru;
+    std::vector<bool> bplru;
+
+    cache_set() : ways(std::vector<cache_line>(CACHE_WAY)), lru(std::vector<uint32_t>(CACHE_WAY, 0)), bplru(std::vector<bool>(CACHE_WAY, 0)) {}
 };
 
 struct cache {
