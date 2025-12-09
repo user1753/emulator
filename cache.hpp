@@ -49,8 +49,8 @@ struct cache {
     void clear_cache_line(memory& RAM, uint32_t addr, size_t way);
     void sync_cache_line(memory& RAM, uint32_t addr, size_t way);
     void write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t value);
-    int32_t read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size);
-    int32_t read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr);
+    uint32_t read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size);
+    uint32_t read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr);
     size_t last_updated_way(uint32_t index);
     void update_bp_lru(uint32_t index, size_t way);
     void write(memory& RAM, uint32_t addr, uint32_t size, uint32_t value);

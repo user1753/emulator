@@ -91,7 +91,7 @@ void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t
     update_bp_lru(index, way);
 }
 
-int32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size) {
+uint32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size) {
     if (!sets[index].ways[way].valid) return 0;
     
     if (offset + size > CACHE_LINE_SIZE) return 0;
@@ -103,7 +103,7 @@ int32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int3
     return result;
 }
 
-int32_t cache::read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr) {
+uint32_t cache::read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr) {
     uint32_t tag    = addr >> (CACHE_INDEX_LEN + CACHE_OFFSET_LEN);
     uint32_t index  = (addr >> CACHE_OFFSET_LEN) & ((1 << CACHE_INDEX_LEN) - 1);
     uint32_t offset = addr & ((1 << CACHE_OFFSET_LEN) - 1);
