@@ -48,39 +48,18 @@ CACHE_SIZE = CACHE_LINE_SIZE * CACHE_LINE_COUNT = 128 * 32 бит = 4096 бит
 # Реализация
 Программа разбита на несколько файлов:
 - constants.hpp : объявление всех констант
-- memory.cpp & memory.hpp : функции для работы с памятью
+- memory.hpp : структура для работы с памятью
 - cache.cpp & cache.hpp : структуры для реализации кэша и функции для работы с ним
 - instructions.cpp & instructions.hpp : реализованы все инструкции, а также функции для работы системы "процессор-кэш-паямть"
 - main.cpp : чтение и сохранение данных из бинарных файлов, вызов функций из файлов выше
 
-# Память(memory.cpp & memory.hpp)
+# Память (memory.cpp & memory.hpp)
 В memory.hpp содержится структура memory с одним полем mem - вектор длиной MEMORY_SIZE, каждый элемент которого 8-битное число
-
-В memory.cpp реализованы методы данной структуры : read_memory и write_to_memory
-
-## Чтение из памяти
-```
-uint32_t memory::read_memory(uint32_t addr, uint32_t size)
-```
-Принимает на вход : addr - адрес начала чтения, size - число байт, которой нужно прочитать
-
-Возвращает : прочитанное значение
-
-Проверяем, что не будет выхода за пределы массива, а дальше формируем итоговое значение(не забывая, что числа хранятся в формате little-endian)
-
-## Запись в память
-```
-bool memory::write_to_memory(uint32_t addr, uint32_t size, uint32_t value)
-```
-Принимает на вход : addr - адрес начала записи, size - сколько байт записать, value - записываемое занчение
-
-Возвращает : значение true/false - получилось ли записать значение
-
-Если значение введены некоректно, то есть в процессе записи может возникнуть выход за пределы массива - возвращаем false. Иначе записывам value в соответсвии с форматом little-endian.
 
 # Кэш (cache.cpp & cache.hpp)
 В cache.hpp объявлены структуры, испольщуемые для реализации кэша
 
+Файл cache.cpp
 ## Кэш линия
 ```
 struct cache_line
@@ -113,7 +92,7 @@ struct cache
 - uint64_t data_hits : число "попаданий" в данные при обращении к кэшу (начальное значение : 0)
 - uint64_t data_access : число запросов к кэшу при чтении данных (начальное значение : 0)
 
-##Методы:
+## Методы:
 
 ## Обновление значений lru/bplru
 ```
@@ -168,36 +147,159 @@ void cache::sync_cache_line(memory& RAM, uint32_t addr, size_t way)
 
 Вычисляем tag и index по данному addr, st_addr - адрес начала кэш-линии(с offset = 0). Дальше проверяем, что не будет выхода за пределы массива и перезаписываем кэш-линию, значение tag уже посчитано, valid = true, а dirty = false. Так как к этой кэш-линии произошло обращение, нужно обновить lru/bplru, для этого есть метод update_bp_lru
 
-void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t value) {
-    uint32_t tag    = addr >> (CACHE_INDEX_LEN + CACHE_OFFSET_LEN);
-    uint32_t index  = (addr >> CACHE_OFFSET_LEN) & ((1 << CACHE_INDEX_LEN) - 1);
-    uint32_t offset = addr & ((1 << CACHE_OFFSET_LEN) - 1);
+## Запись в кэш-линию
+```
+void cache::write_to_cache_line(uint32_t addr, size_t way, size_t size, uint32_t value)
+```
+Входные данные : addr - адрес, по которому пишем в кэш; way - путь в кэш-группе, куда записываем; size - число байт, которое нужно записать; value - значение, которое записываем
 
-    if (offset + size > CACHE_LINE_SIZE) return;
+Результат : перезаписанная кэш-линия
 
-    for(uint32_t i = 0; i < size; i++) {
-        sets[index].ways[way].data[offset + i] = (value >> (8 * i)) & 0xFF;
+Вычисляем tag, index и offset по входному адресу с помощь битовых операций, записываем в кэш-линию, начиная с offset значение value в формате little-endian. Дальше надо выставить нужный tag, если до этого строка была валидной, то сейчас бит dirty нужно сделать true, так как теперь значение в кэш-линии отличается от значения в памяти, и сделать valid = true.
+
+## Чтение из кэш-линии
+```
+uint32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size)
+```
+Входные данные : index - по которому будем читать из кэш-линии, way - путь, по которому читаем; offset - откуда нужно начинать читать из кэш-линии; size - число байт, которое нужно прочитать
+
+Результат : число, которое прочитали
+
+Заведем переменную result и в нее запишем занчение из кэш-линии, начиная с offset до offset + size - записываем в формате little-endian. Потом возвращаем result.
+
+## Чтение из кэша
+```
+uint32_t cache::read(memory& RAM, uint32_t addr, uint32_t size, bool is_instr)
+```
+Входные данные : RAM - общая память; addr - адрес, по которому хотим прочесть; size - число байт, которое нужно прочитать; is_instr - является ли значение, которое мы читаем инструкцией
+
+Выходные данные : прочитанное значение
+
+Вычисляем по aдресу tag, index и offset. Дальше нужно понять присутсвует ли нужное нам значение в кэше. Для этого надо перебрать все пути в кеш-группе по нужному индексу и проверить, совпадает ли тэг кэш-линии с tag, который мы вычислили из addr. 
+- Если такое way нашлось, то если is_instr = true, то нужно увеличить instr_hits и instr_access на 1, иначе увеличить data_hits и data_access на 1, также нужно учесть обращение к кэш-линии для этого используем update_bp_lru
+
+- Иначе находим way, который последний не обновлялся, с помощью clear_cache_line очищаем кэш-линию, а потом записываем в нее значение из памяти с помощью sync_cache_line. Также нужно увеличить instr_access на 1, если is_instr = true, иначе data_access увеличиваем.
+
+## Запись в кэш
+```
+void cache::write(memory& RAM, uint32_t addr, uint32_t size, uint32_t value)
+```
+Входные данные : RAM - общая память; addr - адрес, в который хотим записать; size - число байт, которое нужно записать; value - значение, которое нужно записать
+
+Результат : кэш, в который записано нужно значение по требуемому адресу
+
+Вычисляем tag и index из addr, увеличиваем data_access на 1, так как записывать будем только данные, а не инструкции. Проверяем в кэш-группе, находящейся по index, есть ли в ней нужная кэш линия.
+
+- Такой путь нашелся, тогда нужно просто увеличить data_hits, вызвать функцию для записи - write_to_cache_line и делаем dirty = true
+- Иначе находим последнюю, не использованную кэш-линию функцией last_updated_way, если в кэш-линии находятся валидные данные, нужно ее очистить функцией clear_cache_line, дальше нужно синхронизировать кэш-линию с общей памятью(sync_cache_line), и записать с помощью write_to_cache_line, а также сделать dirty равным true, так как теперь значения в кэше и общей паямти отличаются.
+
+# Инструкции и запуск (instruction.hpp & instructions.cpp)
+
+## Объявление нужных структур (instructions.hpp)
+```
+enum instruction
+```
+Объявляем все названия инструкций
+
+```
+struct process
+```
+Поля : 
+- memory& RAM : общая память
+- cache& Cache : кеш
+- uint32_t pc : pc, нужный для эмулятора
+- std::vector<uint32_t> x : регистры
+
+
+Методы (instructions.cpp) :
+## Декодирование инструкций 
+```
+instruction decode_instr(uint32_t code)
+```
+ В зависимости от введенного 32-битного кода возвращаем название инструкции
+
+## Следование инструкции
+```
+bool follow_instruction()
+```
+Возвращает true/false в завсимости от того, нужно ли заканчивать процесс после выполнения инструкции
+
+Сначала нужно считать инструкцию по адресу pc, а затем ее декодировать с помощью decode_instr, в зависимости от полученного значения запускаем нужную инструкцию.
+
+Если нужно выполнить инструкцию ECALL, EBREAK или инструкция не была распознана(ERROR) возвращаем false, иначе true. 
+
+## Запуск всего процесса
+```
+void emulate_process()
+```
+Нужно запомнить начальное состояние x1 в end_addr, так как если pc станет равным ему функция должна заврешиться. Дальше нужно считывать и выполнять инструкции, пока pc не равно end_addr или не были вызваны инструкции ECALL или EBREAK. В конце очищаем кэш методом flush_cache().
+void process::emulate_process() {
+
+## Очищение кэша
+```
+void flush_cache()
+```
+Пройдемся по всем кэш-линиям и применим метод clear_cache_line()
+
+# Чтение входного файла и сохранение (main.cpp)
+
+## Чтение входного файла
+```
+void load_memory(const char* file_name, memory& RAM, uint32_t x[32], uint32_t& pc)
+```
+На вход : file_name - имя файла, из которого читаем; RAM - общая память, в которую запишем считанное из файла; x[32] - регситры, которые тоже считываем из файла; pc - считываем из файла
+
+Сначала считываем 32 32-битных числа, первое из них это pc, с 1 по 32 - значение x[1:32] соответсвенно(x[0] = 0)
+
+Дальше пока можем считываем addr - адрес, с которого начинаем читать, size - число элементов, которое считываем. Записываем в RAM[addr : addr + size] прочитанные значения. 
+
+## Сохранение результатов
+```
+void save_results(char* file_name, uint32_t addr, uint32_t size, process& proc)
+```
+На вход : file_name - имя файла, из которого читаем; addr - адрес памяти, с которого нужно начинать запись; size - количество элементов, которое надо записать, proc - результат работы системы "процессор-кэш-паямть".
+
+Сначала сохраняем pc, потом x[1:31]
+
+Сохранеям addr, size и pc.RAM.mem[addr : addr + size]
+
+# TASK.BIN
+
+
+
+void save_results(char* file_name, uint32_t addr, uint32_t size, process& proc) {
+    uint32_t arr[32];
+    arr[0] = proc.pc;
+    for(int i = 1; i < 32; i++)
+        arr[i] = proc.x[i];
+
+    FILE* file = fopen(file_name, "wb");
+    if(!file) return;
+
+    if(fwrite(arr, sizeof(uint32_t), 32, file) != 32) {
+        fclose(file);
+        return;
     }
 
-    sets[index].ways[way].tag = tag;
-    sets[index].ways[way].dirty = (sets[index].ways[way].valid == true);
-    sets[index].ways[way].valid = true;
-
-    update_bp_lru(index, way);
-}
-
-int32_t cache::read_cache_line(uint32_t index, size_t way, uint32_t offset, int32_t size) {
-    if (!sets[index].ways[way].valid) return 0;
-    
-    if (offset + size > CACHE_LINE_SIZE) return 0;
-
-    uint32_t result = 0;
-    for (uint32_t i = 0; i < size; i++) {
-        result |= (uint32_t)sets[index].ways[way].data[offset + i] << (8 * i);
+    if(fwrite(&addr, sizeof(uint32_t), 1, file) != 1) {
+        fclose(file);
+        return;
     }
-    return result;
-}
+    if(fwrite(&size, sizeof(uint32_t), 1, file) != 1) {
+        fclose(file);
+        return;
+    }
 
+    if(addr + size > MEMORY_SIZE) {
+        fclose(file);
+        return;
+    }
+    if(fwrite(&proc.RAM.mem[addr], 1, size, file) != size) {
+        fclose(file);
+        return;
+    }
+    fclose(file);
+}
 
 > Раздел, в котором вы описываете свою реализацию:
 >
