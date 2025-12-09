@@ -1,5 +1,4 @@
 #include "instructions.hpp"
-#include <iostream>
 
 instruction process::decode_instr(uint32_t code) {
     uint8_t opcode = code & 0x7F;
@@ -697,6 +696,8 @@ bool process::follow_instruction() {
 
     if(instr == ECALL)  return false;
     if(instr == EBREAK) return false;
+
+    if(instr == ERROR)  return false;
 
     return true;
 }

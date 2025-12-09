@@ -40,7 +40,7 @@ void load_memory(const char* file_name, memory& RAM, uint32_t x[32], uint32_t& p
     fclose(file);
 }
 
-void save_results(char* file_name, uint32_t out_addr, uint32_t out_size, process& proc) {
+void save_results(char* file_name, uint32_t addr, uint32_t size, process& proc) {
     uint32_t arr[32];
     arr[0] = proc.pc;
     for(int i = 1; i < 32; i++)
@@ -54,20 +54,20 @@ void save_results(char* file_name, uint32_t out_addr, uint32_t out_size, process
         return;
     }
 
-    if(fwrite(&out_addr, sizeof(uint32_t), 1, file) != 1) {
+    if(fwrite(&addr, sizeof(uint32_t), 1, file) != 1) {
         fclose(file);
         return;
     }
-    if(fwrite(&out_size, sizeof(uint32_t), 1, file) != 1) {
+    if(fwrite(&size, sizeof(uint32_t), 1, file) != 1) {
         fclose(file);
         return;
     }
 
-    if(out_addr + out_size > MEMORY_SIZE) {
+    if(addr + size > MEMORY_SIZE) {
         fclose(file);
         return;
     }
-    if(fwrite(&proc.RAM.mem[out_addr], 1, out_size, file) != out_size) {
+    if(fwrite(&proc.RAM.mem[addr], 1, size, file) != size) {
         fclose(file);
         return;
     }
