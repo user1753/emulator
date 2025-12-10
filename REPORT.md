@@ -18,8 +18,8 @@ C++23
 | CACHE_TAG_LEN       | 8 бит |
 | CACHE_INDEX_LEN     | 5 бит |
 | CACHE_OFFSET_LEN    | 5 бит |
-| CACHE_SIZE          | 4096 бит |
-| CACHE_LINE_SIZE     | 32 бит |
+| CACHE_SIZE          | 4096 байт |
+| CACHE_LINE_SIZE     | 32 байт |
 | CACHE_LINE_COUNT    | 128 |
 | CACHE_SET_COUNT     | 32 |
 | CACHE_WAY           | 4 |
@@ -31,11 +31,11 @@ CACHE_INDEX_LEN = log2(CACHE_SET_COUNT) = 5 бит
 
 CACHE_OFFSET_LEN = ADDRESS_LEN - CACHE_TAG_LEN - CACHE_INDEX_LEN = 18 - 8 - 5 = 5 бит
 
-CACHE_LINE_SIZE = 2 ^ CACHE_OFFSET_LEN = 2 ^ 5 = 32 бит
+CACHE_LINE_SIZE = 2 ^ CACHE_OFFSET_LEN = 2 ^ 5 = 32 байт
 
 CACHE_LINE_COUNT = CACHE_SET_COUNT * CACHE_WAY = 32 * 4 = 128
 
-CACHE_SIZE = CACHE_LINE_SIZE * CACHE_LINE_COUNT = 128 * 32 бит = 4096 бит
+CACHE_SIZE = CACHE_LINE_SIZE * CACHE_LINE_COUNT = 128 * 32 байт = 4096 байт
 
 # Реализация
 Программа разбита на несколько файлов:
